@@ -9,6 +9,7 @@
   --font: "Barlow Semi Condensed", system-ui, -apple-system, "Segoe UI", sans-serif;
   --title: "Cinzel", Georgia, serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -26,7 +27,7 @@ body::before{ /* fasci di luce dello studio */
   background:
     conic-gradient(from 200deg at 50% -20%, transparent 0 8deg, rgba(140,170,255,.5) 10deg, transparent 13deg 22deg, rgba(140,170,255,.35) 24deg, transparent 27deg 40deg, rgba(140,170,255,.4) 42deg, transparent 45deg 360deg);
 }
-#app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:12px 14px calc(90px + var(--safe-b))}
+#app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:calc(12px + var(--safe-t)) 14px calc(90px + var(--safe-b))}
 button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 a{color:var(--gold2)}
 .hidden{display:none!important}
@@ -34,7 +35,7 @@ a{color:var(--gold2)}
 /* ---------- barra superiore ---------- */
 .topbar{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 .topbar .back{background:none;border:0;color:var(--gold2);font-size:26px;padding:4px 8px;cursor:pointer}
-.topbar h1{flex:1;margin:0;font-family:var(--title);font-size:22px;letter-spacing:.06em;text-shadow:0 0 18px rgba(120,160,255,.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar h1{flex:1;margin:0;font-family:var(--title);font-size:22px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 8px rgba(90,140,255,.45);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iconbtn{background:rgba(255,255,255,.06);border:1px solid rgba(185,198,232,.35);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;font-size:19px}
 .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px;overflow:hidden;flex:none;border:2px solid var(--c,#f5a623);background:#0b1d63}
 .avatar img{width:100%;height:100%;object-fit:cover}
@@ -47,12 +48,9 @@ a{color:var(--gold2)}
   background:radial-gradient(circle at 50% 40%,#1b47d8,#061a6b 60%,#020a33);
   box-shadow:0 0 0 4px #0b1d63,0 0 0 7px var(--gold),0 0 0 10px #0b1d63,0 0 50px rgba(110,150,255,.7)}
 .logo-badge::before{content:"";position:absolute;inset:14px;border-radius:50%;border:2px dashed rgba(247,201,72,.55)}
-.logo-badge span{font-family:var(--title);font-weight:700;text-align:center;line-height:.95;
-  background:linear-gradient(180deg,#fff7d6,var(--gold) 55%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
-.logo-badge .the{font-size:20px;letter-spacing:.3em;display:block}
-.logo-badge .qz{font-size:44px;letter-spacing:.02em;display:block}
-.logo-badge .q{font-size:46px;position:absolute;opacity:.08;font-size:150px;color:#fff;font-family:var(--title)}
+.logo-badge .txt{position:relative;text-align:center;font-family:var(--title);font-weight:700;line-height:1}
+.logo-badge .the{display:block;font-size:20px;letter-spacing:.32em;margin-left:.32em;color:#ffe9a3;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+.logo-badge .qz{display:block;font-size:44px;color:var(--gold);text-shadow:0 1px 0 #fff3c4,0 3px 0 #8a5a00,0 6px 14px rgba(0,0,0,.55)}
 .tagline{color:var(--muted);margin-top:14px;text-align:center;letter-spacing:.04em}
 
 /* ---------- riquadro esagonale ---------- */
@@ -163,7 +161,8 @@ input.t:focus{border-color:var(--gold)}
 .ladder{list-style:none;margin:0;padding:0}
 .ladder li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;margin:5px 0;background:rgba(2,11,58,.55);border:1px solid rgba(185,198,232,.18)}
 .ladder li .pos{width:28px;text-align:center;font-weight:800;color:var(--orange)}
-.ladder li .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ladder li .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ladder li .chip{flex:none}
 .ladder li .pt{font-weight:800;font-size:20px;color:var(--gold2);min-width:46px;text-align:right}
 .ladder li .sub{display:block;font-size:13px;color:var(--muted);font-weight:500}
 .ladder li.first{background:linear-gradient(90deg,rgba(255,157,28,.35),rgba(255,157,28,.08));border-color:var(--orange)}
@@ -215,7 +214,7 @@ input.t:focus{border-color:var(--gold)}
 .bottomnav button span{font-size:21px}
 .bottomnav button.on{color:var(--gold2)}
 
-.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,3,26,.75);padding:18px;backdrop-filter:blur(3px)}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,3,26,.75);padding:calc(18px + var(--safe-t)) 18px 18px;backdrop-filter:blur(3px)}
 .modal .box{width:100%;max-width:440px;background:linear-gradient(180deg,#0b2a8f,#031152);border:2px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .modal h3{margin:0 0 10px;font-family:var(--title);color:var(--gold2)}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:30;background:#111a46;border:1px solid var(--line);padding:11px 16px;border-radius:12px;max-width:90%;box-shadow:0 10px 30px rgba(0,0,0,.5)}

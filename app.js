@@ -1,5 +1,5 @@
 // THE QUIZZ · applicazione
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 const EMOJIS = ["🦁", "🐯", "🦊", "🐱", "🐶", "🐼", "🐨", "🐸", "🦉", "🐧", "🦄", "🐙", "🐢", "🦖", "🐝", "🦋", "🌟", "🚀", "⚽", "🎸", "🎩", "👑", "🍕", "🧠"];
 const COLORS = ["#f5a623", "#4fc3f7", "#81c784", "#ce93d8", "#ff8a65", "#f06292", "#ffd54f", "#4db6ac", "#90a4ae", "#e57373"];
@@ -56,7 +56,7 @@ function fmtDate(iso, opts) {
 }
 const stars = n => `<span class="stars" title="Difficoltà ${n} su 5">${"★".repeat(n)}${'<span style="opacity:.25">' + "★".repeat(5 - n) + "</span>"}</span>`;
 const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
-const logoHTML = (small) => `<div class="logo" ${small ? 'style="margin:4px 0"' : ""}><div class="logo-badge" ${small ? 'style="width:120px;height:120px"' : ""}><span class="q">?</span><span><span class="the" ${small ? 'style="font-size:14px"' : ""}>THE</span><span class="qz" ${small ? 'style="font-size:30px"' : ""}>QUIZZ</span></span></div></div>`;
+const logoHTML = (small) => `<div class="logo" ${small ? 'style="margin:6px 0 14px"' : ""}><div class="logo-badge" ${small ? 'style="width:124px;height:124px"' : ""}><div class="txt"><span class="the" ${small ? 'style="font-size:14px"' : ""}>THE</span><span class="qz" ${small ? 'style="font-size:31px"' : ""}>QUIZZ</span></div></div></div>`;
 const demoBanner = () => app.api && app.api.demo ? `<div class="demo-banner">Modalità demo · domande di prova e avversari simulati, dati solo su questo dispositivo</div>` : "";
 
 function bottomNav(active, gid) {
@@ -471,7 +471,7 @@ async function renderGroupInfo(gid) {
       <div class="row wrap" style="justify-content:center"><button class="btn" onclick="shareInvite()">📤 Condividi invito</button><button class="btn ghost" onclick="copyInvite()">🔗 Copia link</button></div>
       ${isOwner ? `<p><a href="#" onclick="newInvite('${gid}');return false">Genera un nuovo codice</a> <span class="muted">(il vecchio smette di funzionare)</span></p>` : ""}
     </div>
-    <div class="panel"><h3>Partecipanti (${d.members.length})</h3><ul class="ladder">${d.members.map(m => `<li>${avatar(m, "sm")}<span class="nm">${esc(m.name)}${m.id === g.owner ? ' <span class="chip">creatore</span>' : ""}</span>
+    <div class="panel"><h3>Partecipanti (${d.members.length})</h3><ul class="ladder">${d.members.map(m => `<li>${avatar(m, "sm")}<span class="nm">${esc(m.name)}</span>${m.id === g.owner ? '<span class="chip">creatore</span>' : ""}
       ${isOwner && m.id !== app.profile.id ? `<button class="btn danger" style="padding:6px 12px;font-size:14px" onclick="removeMember('${gid}','${m.id}','${esc(m.name).replace(/'/g, "")}')">Rimuovi</button>` : ""}</li>`).join("")}</ul></div>
     <div class="panel"><h3>La sfida</h3><p>Iniziata ${fmtDate(g.start_date, { day: "numeric", month: "long", year: "numeric" })} · oggi è il giorno <b>${Math.min(d.today, 365)}</b> di 365.</p>
       <div class="row wrap">${isOwner ? `<button class="btn ghost" onclick="renameGroup('${gid}')">✏️ Rinomina</button>` : ""}<button class="btn danger" onclick="leaveGroup('${gid}')">Lascia il gruppo</button></div></div>

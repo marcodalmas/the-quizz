@@ -37,16 +37,19 @@
     async rpc(fn, args) { const { data, error } = await this.sb.rpc(fn, args || {}); if (error) throw itErr(error); return data; }
     async myProfile() {
       const s = await this.session(); if (!s) return null;
-      const q = () => this.sb.from("qz_profiles").select("*").eq("id", s.user.id).maybeSingle();
-      let { data, error } = await q();
-      if (error) {
-        // alla riapertura il "pass" di accesso può essere scaduto o la rete non ancora pronta: rinnova e riprova
-        try { await this.sb.auth.refreshSession(); } catch (e) { /* riprova comunque */ }
+      const viaRpc = async () => { const { data, error } = await this.sb.rpc("qz_my_profile"); if (error) throw error; return data; };
+      const viaTable = async () => { const { data, error } = await this.sb.from("qz_profiles").select("*").eq("id", s.user.id).maybeSingle(); if (error) throw error; return data; };
+      const once = async () => {
+        try { return await viaRpc(); }
+        catch (e) { if (/qz_my_profile|PGRST202|schema cache/i.test((e && e.message) || "")) return await viaTable(); throw e; }
+      };
+      try { return await once(); }
+      catch (e) {
+        // alla riapertura l'accesso può essere scaduto o la rete non ancora pronta: rinnova e riprova
+        try { await this.sb.auth.refreshSession(); } catch (_) { /* riprova comunque */ }
         await new Promise(r => setTimeout(r, 800));
-        ({ data, error } = await q());
+        try { return await once(); } catch (e2) { throw itErr(e2); }
       }
-      if (error) throw itErr(error);
-      return data;
     }
     saveProfile(name, avatar, color) { return this.rpc("qz_save_profile", { p_name: name, p_avatar: avatar, p_color: color }); }
     myGroups() { return this.rpc("qz_my_groups"); }

@@ -1,5 +1,5 @@
 // THE QUIZZ · applicazione
-const APP_VERSION = "1.1.2";
+const APP_VERSION = "1.1.3";
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 const EMOJIS = ["🦁", "🐯", "🦊", "🐱", "🐶", "🐼", "🐨", "🐸", "🦉", "🐧", "🦄", "🐙", "🐢", "🦖", "🐝", "🦋", "🌟", "🚀", "⚽", "🎸", "🎩", "👑", "🍕", "🧠"];
 const COLORS = ["#f5a623", "#4fc3f7", "#81c784", "#ce93d8", "#ff8a65", "#f06292", "#ffd54f", "#4db6ac", "#90a4ae", "#e57373"];
@@ -137,7 +137,8 @@ async function route() {
 function renderConnError(e) {
   view(`${logoHTML(true)}<div class="panel center"><h3>Collegamento non riuscito</h3>
     <p class="muted">Non riesco a raggiungere il server in questo momento. Controlla la connessione e riprova.</p>
-    <button class="btn" onclick="route()">🔄 Riprova</button></div>`);
+    <button class="btn" onclick="route()">🔄 Riprova</button>
+    <p class="muted" style="font-size:13px;margin-top:14px">Dettaglio: ${esc((e && e.message) || "sconosciuto")}</p></div>`);
 }
 
 // ====================================================================== ACCESSO

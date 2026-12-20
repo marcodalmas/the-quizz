@@ -1,5 +1,5 @@
 // Service worker: rete prima di tutto (così gli aggiornamenti arrivano subito), copia locale se offline.
-const CACHE = "thequizz-1.1.1";
+const CACHE = "thequizz-1.1.2";
 const SHELL = ["./", "index.html", "style.css", "app.js", "api.js", "figures.js", "config.js", "demo-questions.js", "manifest.webmanifest", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

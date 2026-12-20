@@ -37,8 +37,16 @@
     async rpc(fn, args) { const { data, error } = await this.sb.rpc(fn, args || {}); if (error) throw itErr(error); return data; }
     async myProfile() {
       const s = await this.session(); if (!s) return null;
-      const { data, error } = await this.sb.from("qz_profiles").select("*").eq("id", s.user.id).maybeSingle();
-      if (error) throw itErr(error); return data;
+      const q = () => this.sb.from("qz_profiles").select("*").eq("id", s.user.id).maybeSingle();
+      let { data, error } = await q();
+      if (error) {
+        // alla riapertura il "pass" di accesso può essere scaduto o la rete non ancora pronta: rinnova e riprova
+        try { await this.sb.auth.refreshSession(); } catch (e) { /* riprova comunque */ }
+        await new Promise(r => setTimeout(r, 800));
+        ({ data, error } = await q());
+      }
+      if (error) throw itErr(error);
+      return data;
     }
     saveProfile(name, avatar, color) { return this.rpc("qz_save_profile", { p_name: name, p_avatar: avatar, p_color: color }); }
     myGroups() { return this.rpc("qz_my_groups"); }

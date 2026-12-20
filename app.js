@@ -1,5 +1,5 @@
 // THE QUIZZ · applicazione
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.1.2";
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 const EMOJIS = ["🦁", "🐯", "🦊", "🐱", "🐶", "🐼", "🐨", "🐸", "🦉", "🐧", "🦄", "🐙", "🐢", "🦖", "🐝", "🦋", "🌟", "🚀", "⚽", "🎸", "🎩", "👑", "🍕", "🧠"];
 const COLORS = ["#f5a623", "#4fc3f7", "#81c784", "#ce93d8", "#ff8a65", "#f06292", "#ffd54f", "#4db6ac", "#90a4ae", "#e57373"];
@@ -91,8 +91,20 @@ async function boot() {
 
 async function ensureReady() {
   if (!app.session) { renderLogin(); return false; }
-  if (!app.profile) app.profile = await safe(() => app.api.myProfile());
-  if (!app.profile) { renderProfile(true); return false; }
+  if (!app.profile) {
+    const key = "qz_profile_" + app.session.user.id;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(key)); } catch (e) { cached = null; }
+    try {
+      const p = await app.api.myProfile();
+      if (p) { app.profile = p; try { localStorage.setItem(key, JSON.stringify(p)); } catch (e) { } }
+    } catch (e) {
+      // errore di rete o di accesso: NON è un profilo mancante. Uso la copia salvata o propongo di riprovare.
+      if (cached) app.profile = cached;
+      else { renderConnError(e); return false; }
+    }
+    if (!app.profile) { renderProfile(true); return false; }
+  }
   if (!app.pushSynced) { app.pushSynced = true; syncPush(); }
   const inv = localStorage.getItem("qz_invite");
   if (inv) {
@@ -120,6 +132,12 @@ async function route() {
     return renderToday(gid);
   }
   return renderHome();
+}
+
+function renderConnError(e) {
+  view(`${logoHTML(true)}<div class="panel center"><h3>Collegamento non riuscito</h3>
+    <p class="muted">Non riesco a raggiungere il server in questo momento. Controlla la connessione e riprova.</p>
+    <button class="btn" onclick="route()">🔄 Riprova</button></div>`);
 }
 
 // ====================================================================== ACCESSO
@@ -189,7 +207,11 @@ function renderProfile(first) {
     $("#ps").onclick = async () => {
       if (!cur.name.trim()) return toast("Scrivi il tuo nome", true);
       const r = await safe(() => app.api.saveProfile(cur.name.trim(), cur.avatar, cur.color));
-      if (r) { app.profile = r; toast("Profilo salvato"); first ? route() : go("#/impostazioni"); }
+      if (r) {
+        app.profile = r;
+        try { localStorage.setItem("qz_profile_" + app.session.user.id, JSON.stringify(r)); } catch (e) { }
+        toast("Profilo salvato"); first ? route() : go("#/impostazioni");
+      }
     };
   };
   draw();

@@ -56,8 +56,9 @@
     createGroup(name) { return this.rpc("qz_create_group", { p_name: name }); }
     joinGroup(code) { return this.rpc("qz_join_group", { p_code: code }); }
     getDay(g, d) { return this.rpc("qz_get_day", { g, d: d == null ? null : d }); }
-    useAid(g, kind) { return this.rpc("qz_use_aid", { g, p_kind: kind }); }
-    submit(g, choice, para, radd) { return this.rpc("qz_submit", { g, p_choice: choice, p_paracadute: !!para, p_raddoppio: !!radd }); }
+    // p_day si invia solo per i recuperi, così l'app funziona anche con un database non ancora aggiornato
+    useAid(g, kind, day) { const a = { g, p_kind: kind }; if (day != null) a.p_day = day; return this.rpc("qz_use_aid", a); }
+    submit(g, choice, para, radd, day) { const a = { g, p_choice: choice, p_paracadute: !!para, p_raddoppio: !!radd }; if (day != null) a.p_day = day; return this.rpc("qz_submit", a); }
     leaderboard(g, period, idx) { return this.rpc("qz_leaderboard", { g, p_period: period, p_idx: idx == null ? null : idx }); }
     honors(g) { return this.rpc("qz_honors", { g }); }
     history(g) { return this.rpc("qz_history", { g }); }

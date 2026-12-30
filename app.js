@@ -1,5 +1,5 @@
 // THE QUIZZ · applicazione
-const APP_VERSION = "1.1.3";
+const APP_VERSION = "1.2.0";
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 const EMOJIS = ["🦁", "🐯", "🦊", "🐱", "🐶", "🐼", "🐨", "🐸", "🦉", "🐧", "🦄", "🐙", "🐢", "🦖", "🐝", "🦋", "🌟", "🚀", "⚽", "🎸", "🎩", "👑", "🍕", "🧠"];
 const COLORS = ["#f5a623", "#4fc3f7", "#81c784", "#ce93d8", "#ff8a65", "#f06292", "#ffd54f", "#4db6ac", "#90a4ae", "#e57373"];
@@ -243,7 +243,8 @@ async function renderHome() {
     else if (g.revealed_today) st = `<span class="status wait">Svelata</span>`;
     else st = `<span class="status todo">Da giocare</span>`;
     return `<button class="panel gcard" onclick="go('#/g/${g.id}')"><div class="grow"><div class="name">${esc(g.name)}</div>
-      <div class="muted">Giorno ${Math.min(g.today, 365)} di 365 · ${g.members} ${g.members == 1 ? "giocatore" : "giocatori"}</div></div>${st}</button>`;
+      <div class="muted">Giorno ${Math.min(g.today, 365)} di 365 · ${g.members} ${g.members == 1 ? "giocatore" : "giocatori"}</div>
+      ${g.catchup_left > 0 ? `<div class="catchup-line">⏪ ${g.catchup_left} ${g.catchup_left == 1 ? "domanda" : "domande"} da recuperare</div>` : ""}</div>${st}</button>`;
   };
   view(`${demoBanner()}${logoHTML(true)}
     <p class="center muted" style="margin-top:0">Ciao ${esc(app.profile.name)}! ${groups.length ? "Ecco le tue sfide." : "Crea un gruppo o entra con un codice per iniziare."}</p>
@@ -289,7 +290,8 @@ async function renderToday(gid, day) {
 
 function drawDay(gid, d, isArchive) {
   const q = d.question, mine = d.mine;
-  const canAnswer = d.is_today && !mine && !d.revealed;
+  const canAnswer = (d.is_today || d.catchup) && !mine && !d.revealed;
+  const ci = d.catchup_info || {};
   const removed = (d.my_aids.find(a => a.kind === "meta") || {}).data;
   const removedSet = new Set(removed ? removed.removed : []);
   const memberById = Object.fromEntries(d.members.map(m => [m.id, m]));
@@ -332,13 +334,13 @@ function drawDay(gid, d, isArchive) {
     if (a.kind === "meta") aidResults += `<p class="center muted">½ La Metà ha tolto tre risposte sbagliate.</p>`;
   });
 
-  const head = `<div class="meta"><span class="chip gold">Giorno ${d.day} di 365</span><span class="chip">Settimana ${d.week} · Mese ${d.month}</span>
+  const head = `${d.is_today && ci.left > 0 ? catchupPanel(gid, ci) : ""}<div class="meta">${d.catchup ? '<span class="chip orange">⏪ Recupero</span>' : ""}<span class="chip gold">Giorno ${d.day} di 365</span><span class="chip">Settimana ${d.week} · Mese ${d.month}</span>
     <span>${fmtDate(d.date)}</span></div>
     <div class="meta"><span class="chip">${esc(q.cl || CAT_INFO[d.cat] || "")}</span>${stars(d.diff)}</div>`;
 
   let below = "";
   if (canAnswer) {
-    below = lifelinesHTML(d) + `<div style="margin-top:18px">${app.selected == null
+    below = (d.catchup ? `<div class="hint">⏪ <b>Recupero del giorno ${d.day}.</b> Vale come se avessi risposto quel giorno. Le risposte degli altri e la soluzione le vedrai dopo aver confermato.</div>` : "") + lifelinesHTML(d) + `<div style="margin-top:18px">${app.selected == null
       ? `<p class="center muted">Tocca una risposta per selezionarla.</p>`
       : `<button class="btn block" onclick="submitAnswer('${gid}')">Conferma la risposta ${LETTERS[app.selected]}${app.armed.para ? " · con Paracadute" : ""}${app.armed.radd ? " · con Raddoppio" : ""}</button>`}</div>`;
   } else if (!d.revealed && mine) {
@@ -352,18 +354,28 @@ function drawDay(gid, d, isArchive) {
     const rows = (d.answers || []).slice().sort((a, b) => b.points - a.points);
     const answeredIds = new Set(rows.map(r => r.user_id));
     const missing = d.members.filter(m => !answeredIds.has(m.id) && d.eligible.includes(m.id));
-    const aidIcon = r => [...r.aids.map(k => ({ meta: "½", casa: "🏠", pubblico: "👥" }[k])), r.paracadute ? "🪂" : "", r.raddoppio ? "×2" : ""].filter(Boolean).join(" ");
+    const aidIcon = r => [...r.aids.map(k => ({ meta: "½", casa: "🏠", pubblico: "👥" }[k])), r.paracadute ? "🪂" : "", r.raddoppio ? "×2" : "", r.recupero ? "⏪" : ""].filter(Boolean).join(" ");
     below = `<div class="panel"><h3>${d.is_today ? "Risultati di oggi" : "Risultati del giorno " + d.day}</h3>
       ${!mine && d.is_today ? `<p class="muted">Non hai risposto in tempo: oggi 0 punti.</p>` : ""}
       <table class="results">${rows.map(r => { const m = memberById[r.user_id] || { name: "Ex giocatore" }; return `<tr><td>${avatar(m, "sm")}</td><td>${esc(m.name)}</td><td>${LETTERS[r.choice]}</td><td class="muted">${aidIcon(r)}</td>
         <td class="pts ${r.points > 0 ? "pos-pts" : r.points < 0 ? "neg-pts" : ""}">${signed(r.points)}</td></tr>`; }).join("")}
       ${missing.map(m => `<tr><td>${avatar(m, "sm")}</td><td>${esc(m.name)}</td><td class="muted" colspan="2">non ha risposto</td><td class="pts">0</td></tr>`).join("")}</table>
       <p class="muted" style="margin-bottom:0">Risposta giusta: <b style="color:var(--green2)">${LETTERS[d.correct]}</b></p></div>
+      ${mine && mine.recupero ? (ci.left > 0
+        ? `<p class="center"><button class="btn" onclick="go('#/g/${gid}/giorno/${ci.next}')">⏪ Prossima da recuperare (${ci.left} ${ci.left == 1 ? "rimasta" : "rimaste"})</button></p>`
+        : `<div class="panel center">🎉 <b>Sei in pari!</b> Hai recuperato tutte le domande. Da domani si gioca alla pari con gli altri.<p><button class="btn ghost" onclick="go('#/g/${gid}/classifiche')">🏆 Vedi le classifiche</button></p></div>`) : ""}
       ${d.is_today ? `<p class="center"><button class="btn ghost" onclick="go('#/g/${gid}/classifiche')">🏆 Vedi le classifiche</button></p>` : ""}`;
   }
   if (d.today > 365 && !isArchive) below += `<div class="panel center">🎉 La sfida di 365 giorni è conclusa! Guarda la classifica finale.</div>`;
 
   view(`${demoBanner()}${topbar(esc(d.group.name), isArchive ? `#/g/${gid}/archivio` : "#/")}${head}${qtext}${seq}${matrix}${aidResults}${answersHTML}${below}${bottomNav(isArchive ? "archivio" : "oggi", gid)}`);
+}
+
+function catchupPanel(gid, ci) {
+  const until = ci.until ? fmtDate(ci.until, { day: "numeric", month: "long" }) : "";
+  return `<div class="panel catchup"><div class="row"><span style="font-size:30px">⏪</span><div class="grow"><b>Mettiti in pari</b><br>
+    <span class="muted">Sei entrato a sfida iniziata: puoi recuperare ${ci.left} ${ci.left == 1 ? "domanda" : "domande"} dei giorni passati${until ? ` entro il ${until}` : ""}. Valgono come se le avessi giocate quel giorno.</span></div></div>
+    <button class="btn block" style="margin-top:12px" onclick="go('#/g/${gid}/giorno/${ci.next}')">Recupera ora</button></div>`;
 }
 
 function lifelinesHTML(d) {
@@ -385,7 +397,7 @@ function lifelinesHTML(d) {
     return `<button class="${cls}" ${dis ? "disabled" : ""} onclick="lifeline('${d.group.id}','${k}')" title="${esc(info.name + ": " + info.text)}">${label}<small>${sub}</small></button>`;
   };
   return `<div class="lifelines">${btn("meta", "½")}${btn("casa", ICONS.house)}${btn("pubblico", ICONS.people)}${btn("paracadute", ICONS.para)}${btn("raddoppio", "×2")}</div>
-    <p class="lifelegend">Aiuti: uno per tipo ogni mese di sfida (al massimo uno al giorno) · Raddoppio: uno a settimana${st.oggi ? " · <b>oggi hai già usato un aiuto</b>" : ""}</p>`;
+    <p class="lifelegend">${d.catchup ? `Aiuti del mese ${d.month} di sfida (uno per domanda) · Raddoppio della settimana ${d.week}` : "Aiuti: uno per tipo ogni mese di sfida (al massimo uno al giorno) · Raddoppio: uno a settimana"}${st.oggi ? ` · <b>${d.catchup ? "hai già usato un aiuto per questa domanda" : "oggi hai già usato un aiuto"}</b>` : ""}</p>`;
 }
 
 function pick(i) { app.selected = i; drawDay(app.cache.day.group.id, app.cache.day, false); }
@@ -400,7 +412,8 @@ async function lifeline(gid, k) {
   if (app.armed.para) return toast("Hai già scelto il Paracadute come aiuto di oggi.", true);
   const ok = await confirmBox(`Usare ${info.name}?`, `<p>${info.text}</p><p class="muted">Ti resterà disponibile di nuovo dal prossimo mese di sfida, e oggi non potrai usare altri aiuti (il Raddoppio sì).</p>`, "Usa l'aiuto");
   if (!ok) return;
-  const d = await safe(() => app.api.useAid(gid, k));
+  const cur = app.cache.day;
+  const d = await safe(() => app.api.useAid(gid, k, cur.catchup ? cur.day : null));
   if (d) { app.cache.day = d; if (app.selected != null && d.my_aids.some(a => a.kind === "meta" && a.data.removed.includes(app.selected))) app.selected = null; drawDay(gid, d, false); }
 }
 
@@ -412,8 +425,8 @@ async function submitAnswer(gid) {
   const extras = [app.armed.para ? "🪂 Paracadute: se sbagli, 0 punti invece di −1." : "", app.armed.radd ? "×2 Raddoppio: +4 se indovini, −2 se sbagli." : ""].filter(Boolean).map(x => `<p>${x}</p>`).join("");
   const ok = await confirmBox("È la tua risposta definitiva?", `<p>Hai scelto ${label}.</p>${extras}<p class="muted">Dopo la conferma non si può più cambiare.</p>`, "Sì, definitiva", "Ci penso ancora");
   if (!ok) return;
-  const n = await safe(() => app.api.submit(gid, i, app.armed.para, app.armed.radd));
-  if (n) renderToday(gid);
+  const n = await safe(() => app.api.submit(gid, i, app.armed.para, app.armed.radd, d.catchup ? d.day : null));
+  if (n) d.catchup ? renderToday(gid, d.day) : renderToday(gid);
 }
 
 // ====================================================================== CLASSIFICHE
@@ -472,7 +485,8 @@ async function renderArchive(gid) {
   if (!list) return;
   view(`${demoBanner()}${topbar("Archivio", "#/")}<div class="panel"><ul class="daylist">${list.map(x => {
     let r;
-    if (!x.revealed) r = `<span class="res-no">${x.answered ? "in attesa" : "da giocare"}</span>`;
+    if (x.catchup) r = `<span class="res-todo">⏪ da recuperare</span>`;
+    else if (!x.revealed) r = `<span class="res-no">${x.answered ? "in attesa" : "da giocare"}</span>`;
     else if (!x.answered) r = `<span class="res-no">non giocata · 0</span>`;
     else r = `<span class="${x.ok ? "res-ok" : "res-ko"}">${x.ok ? "✓" : "✗"} ${signed(x.points)}</span>`;
     return `<li onclick="go('#/g/${gid}/giorno/${x.day}')"><b style="width:44px">${x.day}</b><span class="grow">${esc(x.cat)} ${stars(x.diff)}</span>${r}</li>`;
@@ -707,6 +721,14 @@ function renderRules() {
 
   <h2>Le classifiche</h2>
   <p>Nella sezione Classifiche trovi la classifica del <b>giorno</b>, della <b>settimana</b>, del <b>mese</b> e quella complessiva della <b>sfida</b>, con le frecce per sfogliare i periodi passati. L'<b>Albo d'oro</b> raccoglie i vincitori di tutte le settimane e i mesi conclusi. Nell'<b>Archivio</b> puoi rivedere ogni domanda già giocata con la sua soluzione.</p>
+
+  <h2>Mettiti in pari</h2>
+  <p>Chi entra in un gruppo a sfida già iniziata può recuperare le domande dei giorni precedenti al suo ingresso, <b>entro 7 giorni</b>. Le trova nella scheda <b>Oggi</b> (riquadro “Mettiti in pari”) e nell'<b>Archivio</b>.</p>
+  <ul><li>Ogni domanda recuperata vale come se fosse stata giocata quel giorno: i punti finiscono nella sua settimana e nel suo mese, e classifiche e vincitori si aggiornano.</li>
+  <li>Si possono usare gli aiuti del mese di sfida a cui appartiene la domanda, con le stesse regole.</li>
+  <li>Finché una domanda è da recuperare, la soluzione e le risposte degli altri restano nascoste; si vedono subito dopo aver confermato.</li>
+  <li>I giorni saltati da chi era già nel gruppo non si recuperano: valgono 0.</li>
+  <li>Nei risultati, il simbolo ⏪ indica una risposta data in recupero.</li></ul>
 
   <h2>Gruppi e inviti</h2>
   <ul>
